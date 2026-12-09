@@ -1,0 +1,16 @@
+# GCI Browser
+
+> Browser remake of the retired team shooter Gotham City Impostors. Extracts content from a legally owned game copy, converts it to web formats, and runs a new TypeScript game in three.js. MIT licensed hobby project.
+
+## Docs
+
+- [README](https://github.com/dario-cositore/gci-browser/blob/main/README.md): what the project is, status, setup and roadmap
+- [AGENTS.md](https://github.com/dario-cositore/gci-browser/blob/main/AGENTS.md): guide for AI agents working in the repo
+- [CONTRIBUTING.md](https://github.com/dario-cositore/gci-browser/blob/main/CONTRIBUTING.md): how to contribute
+- [docs/FEASIBILITY.md](https://github.com/dario-cositore/gci-browser/blob/main/docs/FEASIBILITY.md): feasibility study of the port
+- [docs/MESH_FORMAT.md](https://github.com/dario-cositore/gci-browser/blob/main/docs/MESH_FORMAT.md): reverse engineered map mesh format notes
+
+## Notes
+
+- No game assets are included. Contributors extract from their own copy.
+- Fan project with no affiliation to the rights holders.

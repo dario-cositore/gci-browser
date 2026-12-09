@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GCI browser: M1</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1117;
+               color: #e6edf3; font: 14px/1.5 "Inter", system-ui, sans-serif; }
+  canvas { display: block; }
+  #hud { position: fixed; left: 14px; top: 14px; padding: 10px 14px;
+         background: #161b22cc; border: 1px solid #30363d; border-radius: 8px;
+         backdrop-filter: blur(6px); pointer-events: none; white-space: pre; }
+  #hud b { color: #58a6ff; font-weight: 600; }
+  #hud .dim { color: #8b949e; }
+  #crosshair { position: fixed; left: 50%; top: 50%; width: 14px; height: 14px;
+               transform: translate(-50%, -50%); pointer-events: none; opacity: .8; }
+  #crosshair::before, #crosshair::after {
+    content: ""; position: absolute; background: #e6edf3; }
+  #crosshair::before { left: 6px; top: 0; width: 2px; height: 14px; }
+  #crosshair::after { left: 0; top: 6px; width: 14px; height: 2px; }
+  #hitmarker { position: fixed; left: 50%; top: 50%; width: 22px; height: 22px;
+               transform: translate(-50%, -50%) rotate(45deg);
+               opacity: 0; transition: opacity 60ms linear; pointer-events: none; }
+  #hitmarker::before, #hitmarker::after {
+    content: ""; position: absolute; background: #ff7b72; }
+  #hitmarker::before { left: 10px; top: 0; width: 2px; height: 22px; }
+  #hitmarker::after { left: 0; top: 10px; width: 22px; height: 2px; }
+  #lock { position: fixed; inset: 0; display: grid; place-items: center;
+          background: #0d1117aa; cursor: pointer; }
+  #lock div { text-align: center; padding: 24px 32px; border: 1px solid #30363d;
+              border-radius: 12px; background: #161b22ee; }
+  #lock h1 { font-size: 20px; margin: 0 0 6px; }
+  #lock p { margin: 0; color: #8b949e; }
+  #err { position: fixed; left: 14px; bottom: 14px; color: #ff7b72;
+         max-width: 60ch; white-space: pre-wrap; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div id="lock"><div>
+  <h1>GCI browser: M2</h1>
+  <p>click to lock the mouse, walk Ace Chemical and shoot the bots</p>
+</div></div>
+<div id="hud"></div>
+<div id="crosshair" class="hidden"></div>
+<div id="hitmarker"></div>
+<div id="err"></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

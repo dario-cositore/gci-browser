@@ -1,0 +1,21 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+
+# extracted game content, never committed
+viewer/data/
+game/public/data/
+*.Arch01
+*.arch01
+*.hash
+
+# generated converter output
+*.dds
+
+# editor and OS noise
+.DS_Store
+Thumbs.db
+*.log
+__pycache__/

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GCI asset viewer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; height: 100%; background: #0d1117; color: #e6edf3;
+               font: 14px/1.4 "Inter", system-ui, sans-serif; }
+  #app { position: fixed; inset: 0; }
+  canvas { display: block; }
+  #hud { position: fixed; top: 12px; left: 12px; padding: 10px 14px;
+         background: #161b22cc; border: 1px solid #30363d; border-radius: 8px;
+         backdrop-filter: blur(6px); pointer-events: none; }
+  #hud b { color: #58a6ff; font-weight: 600; }
+  #hud .dim { color: #8b949e; }
+  #gallery { position: fixed; right: 12px; bottom: 12px; display: flex;
+             gap: 8px; padding: 8px; background: #161b22cc;
+             border: 1px solid #30363d; border-radius: 8px; }
+  #gallery figure { margin: 0; text-align: center; }
+  #gallery img { height: 64px; image-rendering: pixelated;
+                 background: #0d1117; border-radius: 4px; }
+  #gallery figcaption { font-size: 11px; color: #8b949e; margin-top: 2px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="hud">
+  <b>Gotham City Impostors</b> <span class="dim">asset viewer</span><br>
+  <span id="stats" class="dim">loading</span>
+</div>
+<div id="gallery"></div>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.js" } }
+</script>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
