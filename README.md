@@ -26,7 +26,8 @@ weapons and bots runs on the Ace Chemical map.
 | Texture conversion (`texr.py`) | complete, TEXR to DDS and PNG |
 | Map point cloud viewer (`viewer/`) | complete |
 | FPS sandbox with weapon and bots (`game/`) | prototype |
-| Map triangles and materials | in progress, see `docs/MESH_FORMAT.md` |
+| Map triangles (`viewer/build_mesh.py`) | complete, 636,650 triangles rendered |
+| Map materials and textures | in progress: 1,050 map textures extracted, material id mapping open |
 | Character models | not started |
 | Multiplayer | not started |
 
@@ -99,7 +100,8 @@ python3 ltar.py extract "/path/to/Layer04.Arch01" acechemical.wld /tmp/out
 - [x] Map point cloud viewer
 - [x] First-person sandbox with collision
 - [x] Weapon and bots
-- [ ] Map triangles with materials
+- [x] Map triangles
+- [ ] Map materials and textures
 - [ ] Character and weapon models (MODL to glTF)
 - [ ] Real weapon stats from the game data
 - [ ] One full game mode with bots
