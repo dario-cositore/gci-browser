@@ -36,6 +36,12 @@ SAMPLE_TEXTURES = [
     "interactioncircle.tex",
     "fail.tex",
     "challengeicons.tex",
+    "hudassets.tex",
+    "menuselection.tex",
+    "equipframe.tex",
+    "console_font.tex",
+    "mainmenu_tempart.tex",
+    "menubgtextures.tex",
 ]
 
 MESH_HEADER = 0x38
