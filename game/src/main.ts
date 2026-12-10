@@ -26,8 +26,13 @@ const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 5, 2000
 scene.add(camera);
 scene.add(new THREE.HemisphereLight(0xbfd4ff, 0x40342c, 1.4));
 
-const world: World = await loadWorld('/data/acechemical.vertices.bin');
+const world: World = await loadWorld(
+  '/data/acechemical.vertices.bin',
+  '/data/acechemical.mesh-vertices.bin',
+  '/data/acechemical.triangles.bin',
+);
 scene.add(world.points);
+scene.add(world.mesh);
 
 // Spawn above the highest surface near the map centre on the xz plane.
 function findSpawn(w: World): THREE.Vector3 {
@@ -192,6 +197,10 @@ function frame(now: number): void {
 
   while (acc >= STEP) {
     if (input.consumePress('KeyF')) player.fly = !player.fly;
+    if (input.consumePress('KeyM')) {
+      world.mesh.visible = !world.mesh.visible;
+      world.points.visible = !world.mesh.visible;
+    }
     if (input.consumePress('KeyR')) weapon.startReload(now / 1000);
     const state = input.consume();
     if (state.firing) tryShoot(now);
@@ -230,11 +239,11 @@ function frame(now: number): void {
   const p = player.position;
   hud.innerHTML =
     `<b>GCI browser</b> <span class="dim">M2 · Ace Chemical</span>\n` +
-    `<span class="dim">${fps.toFixed(0)} fps · ${world.count.toLocaleString()} points · ` +
+    `<span class="dim">${fps.toFixed(0)} fps · ${world.triangles.toLocaleString()} triangles · ` +
     `${player.fly ? 'FLY' : player.grounded ? 'walk' : 'air'}</span>\n` +
     `pos ${p.x.toFixed(0)} ${p.y.toFixed(0)} ${p.z.toFixed(0)} · kills ${kills}\n` +
     `ammo ${weapon.ammo}/${weapon.cfg.magSize}${weapon.isReloading(now / 1000) ? ' reloading' : ''}\n` +
-    `<span class="dim">WASD move · Space jump · Shift sprint · F fly · R reload · click to shoot</span>`;
+    `<span class="dim">WASD move · Space jump · Shift sprint · F fly · M mesh · R reload · click to shoot</span>`;
 }
 
 renderer.setAnimationLoop(frame);
