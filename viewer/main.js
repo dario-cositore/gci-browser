@@ -17,6 +17,18 @@ const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 1, 5000
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 
+const hemi = new THREE.HemisphereLight(0xdfe8ff, 0x33291f, 1.6);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 1.8);
+sun.position.set(0.6, 1, 0.4);
+scene.add(sun);
+const fill = new THREE.DirectionalLight(0x8899aa, 0.7);
+fill.position.set(-0.7, -0.4, -0.6);
+scene.add(fill);
+
+const box = new THREE.Box3();
+const light = new THREE.Vector3(0.5, 0.8, 0.35).normalize();
+
 // ---- map point cloud -------------------------------------------------
 const res = await fetch('./data/acechemical.vertices.bin');
 if (!res.ok) {
@@ -29,9 +41,7 @@ const src = new Float32Array(buf);
 const pos = new Float32Array(count * 3);
 const col = new Float32Array(count * 3);
 
-const light = new THREE.Vector3(0.5, 0.8, 0.35).normalize();
 let minY = Infinity, maxY = -Infinity;
-const box = new THREE.Box3();
 for (let i = 0; i < count; i++) {
   const x = src[i * 6], y = src[i * 6 + 1], z = src[i * 6 + 2];
   const nx = src[i * 6 + 3], ny = src[i * 6 + 4], nz = src[i * 6 + 5];
@@ -47,26 +57,129 @@ for (let i = 0; i < count; i++) {
   col[i * 3 + 2] = c * (0.95 - 0.3 * h);
 }
 
-const geometry = new THREE.BufferGeometry();
-geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-geometry.setAttribute('color', new THREE.BufferAttribute(col, 3));
-geometry.computeBoundingSphere();
+const pointGeometry = new THREE.BufferGeometry();
+pointGeometry.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+pointGeometry.setAttribute('color', new THREE.BufferAttribute(col, 3));
+pointGeometry.computeBoundingSphere();
 
-const points = new THREE.Points(geometry, new THREE.PointsMaterial({
+const points = new THREE.Points(pointGeometry, new THREE.PointsMaterial({
   size: 3, sizeAttenuation: false, vertexColors: true,
 }));
 scene.add(points);
 
+// ---- map triangles ---------------------------------------------------
+// Built by viewer/build_mesh.py: index preserving vertex block plus u32
+// global indices, grouped per material.
+let mesh = null;
+let materialColors = true;
+const palette = [];
+
+function materialColor(id) {
+  // deterministic spread over the hue circle, stable across runs
+  const hue = (id * 0.618033988749895) % 1;
+  const color = new THREE.Color();
+  color.setHSL(hue, 0.55, 0.55);
+  return color;
+}
+
+try {
+  const info = await (await fetch('./data/acechemical.mesh.json')).json();
+  const vres = await fetch('./data/acechemical.mesh-vertices.bin');
+  const tres = await fetch('./data/acechemical.triangles.bin');
+  if (!vres.ok || !tres.ok) throw new Error('mesh files missing');
+
+  const raw = await vres.arrayBuffer();
+  const stride = info.vertexStride / 4;
+  const n = info.vertexCount;
+  const view = new Float32Array(raw);
+  const vpos = new Float32Array(n * 3);
+  const vnor = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const o = i * stride;
+    const x = view[o], y = view[o + 1], z = view[o + 2];
+    // sentinel records are never referenced by a kept triangle, but they
+    // would poison the bounding sphere, so park them at the origin
+    const ok = Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z) &&
+      Math.abs(x) < 1e6 && Math.abs(y) < 1e6 && Math.abs(z) < 1e6;
+    vpos[i * 3] = ok ? x : 0;
+    vpos[i * 3 + 1] = ok ? y : 0;
+    vpos[i * 3 + 2] = ok ? z : 0;
+    vnor[i * 3] = ok ? view[o + 3] : 0;
+    vnor[i * 3 + 4] = ok ? view[o + 4] : 0;
+    vnor[i * 3 + 5] = ok ? view[o + 5] : 1;
+  }
+
+  const index = new Uint32Array(await tres.arrayBuffer());
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(vpos, 3));
+  geometry.setAttribute('normal', new THREE.BufferAttribute(vnor, 3));
+  geometry.setIndex(new THREE.BufferAttribute(index, 1));
+  // the point cloud bounds are the real map bounds; computeBoundingSphere
+  // would include the parked sentinels at the origin
+  geometry.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+
+  const materials = info.materials.map((m, slot) => {
+    palette.push(materialColor(m.id));
+    geometry.addGroup(m.first * 3, m.triangles * 3, slot);
+    return new THREE.MeshStandardMaterial({
+      color: palette[slot], roughness: 0.9, metalness: 0.0,
+      side: THREE.DoubleSide,
+    });
+  });
+  mesh = new THREE.Mesh(geometry, materials);
+  mesh.visible = false;
+  scene.add(mesh);
+
+  stats.dataset.mesh = `${info.triangleCount.toLocaleString()} triangles · ` +
+    `${info.materials.length} materials · ${info.vertexCount.toLocaleString()} vertices`;
+} catch (e) {
+  console.warn('mesh data not available', e);
+}
+
+// fit the camera on the point cloud bounds, they cover the whole map.
+// the offset is longer than the bounding sphere radius so the camera
+// starts outside the geometry, not inside a wall
 const center = box.getCenter(new THREE.Vector3());
 const size = box.getSize(new THREE.Vector3()).length();
 controls.target.copy(center);
-camera.position.copy(center).add(new THREE.Vector3(0.5, 0.6, 0.5).multiplyScalar(size * 0.45));
+camera.position.copy(center).add(new THREE.Vector3(0.55, 0.65, 0.55).normalize().multiplyScalar(size * 0.9));
+camera.far = size * 4;
+camera.updateProjectionMatrix();
 controls.update();
 
-stats.textContent =
-  `${count.toLocaleString()} vertices · ${(buf.byteLength / 1e6).toFixed(1)} MB · ` +
-  `bounds ${box.min.x.toFixed(0)}..${box.max.x.toFixed(0)} x ` +
-  `${box.min.z.toFixed(0)}..${box.max.z.toFixed(0)} · y ${minY.toFixed(0)}..${maxY.toFixed(0)}`;
+const hud = document.getElementById('hud');
+if (mesh) {
+  const toggle = document.createElement('button');
+  toggle.id = 'toggle';
+  toggle.textContent = 'show triangles';
+  hud.style.pointerEvents = 'auto';
+  hud.appendChild(toggle);
+  toggle.addEventListener('click', () => {
+    mesh.visible = !mesh.visible;
+    points.visible = !mesh.visible;
+    toggle.textContent = mesh.visible ? 'show point cloud' : 'show triangles';
+    renderStats();
+  });
+
+  const colorToggle = document.createElement('button');
+  colorToggle.textContent = 'single material';
+  hud.appendChild(colorToggle);
+  colorToggle.addEventListener('click', () => {
+    materialColors = !materialColors;
+    mesh.material.forEach((m, i) => {
+      m.color.set(materialColors ? palette[i] : 0x9aa4b2);
+    });
+    colorToggle.textContent = materialColors ? 'single material' : 'material colors';
+  });
+}
+
+function renderStats() {
+  const mode = mesh && mesh.visible ? stats.dataset.mesh : `${count.toLocaleString()} vertices`;
+  stats.textContent = `${mode} · ${(buf.byteLength / 1e6).toFixed(1)} MB · ` +
+    `bounds ${box.min.x.toFixed(0)}..${box.max.x.toFixed(0)} x ` +
+    `${box.min.z.toFixed(0)}..${box.max.z.toFixed(0)} · y ${minY.toFixed(0)}..${maxY.toFixed(0)}`;
+}
+renderStats();
 
 // ---- texture gallery ------------------------------------------------
 try {
@@ -95,3 +208,6 @@ renderer.setAnimationLoop(() => {
   controls.update();
   renderer.render(scene, camera);
 });
+
+// handy from the console and for automated screenshots
+window.viewer = { scene, camera, controls, renderer, mesh, points };

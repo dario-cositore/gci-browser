@@ -63,10 +63,12 @@ A count, then per entry:
 
 ## What is still open
 
-The block boundaries in the file do not yet reconcile: the tail (103,864
-bytes) and the block after the vertices (3,959,592 bytes) both fail the
-record grammar at every tested offset. The remaining work is to follow
-the stream wrapper (the vtable object) read by read, so every byte of
-the file is accounted for. Once the piece record offsets are known, the
-descriptor at loader +0xc binds index ranges to vertex ranges and the map
-can render as real triangles.
+The block boundaries now reconcile: the header, one piece record, the six
+arrays and the descriptor table account for every byte of the file (see
+`MESH_FORMAT.md`). The loader reads one piece record per piece and writes
+the descriptor table at the end, which is the table that binds index ranges
+to vertex ranges.
+
+What remains open is the 32 extra bytes per vertex (uv, tangent, colour and
+their packing) and the material id to material name mapping, which needs the
+runtime material table built while the engine walks the world objects.
