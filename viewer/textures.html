@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GCI texture browser</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #101418; color: #e6edf3;
+         font: 14px/1.5 "Inter", system-ui, sans-serif; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p.note { color: #8b949e; margin: 0 0 20px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+          gap: 14px; }
+  figure { margin: 0; background: #161b22; border: 1px solid #30363d;
+           border-radius: 10px; overflow: hidden; }
+  figure img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain;
+               image-rendering: pixelated; background: #0d1117; }
+  figcaption { padding: 6px 10px; font-size: 12px; color: #8b949e;
+               white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>
+</head>
+<body>
+<h1>Gotham City Impostors textures</h1>
+<p class="note">Real TEXR assets extracted from the game archives and converted to PNG,
+one card per texture. The map itself still renders as dots because the
+triangles are not bound to these materials yet.</p>
+<div class="grid" id="grid"></div>
+<script type="module">
+  const gallery = await (await fetch('./data/textures/gallery.json')).json();
+  const grid = document.getElementById('grid');
+  for (const item of gallery) {
+    const fig = document.createElement('figure');
+    const img = document.createElement('img');
+    img.src = './data/textures/' + item.file;
+    img.alt = item.name;
+    img.loading = 'lazy';
+    const cap = document.createElement('figcaption');
+    cap.textContent = item.name;
+    fig.append(img, cap);
+    grid.appendChild(fig);
+  }
+</script>
+</body>
+</html>
