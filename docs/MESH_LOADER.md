@@ -4,55 +4,69 @@ Source: the decrypted `Engine.exe` (see the 2026-12-10 entry in the brain
 decisions log), decompiled with Ghidra 12.1.4 through REA. Addresses are
 in the dumped image, base 0x400000.
 
-## The loader
+## Key functions
 
-`FUN_00633d2f` is the MESH loader, `FUN_00633c0e` reads the header and
-`FUN_006336b7` reads one piece record.
+| Function | Role |
+|---|---|
+| `FUN_00633d2f` | the loader entry |
+| `FUN_00633c0e` | header reader |
+| `FUN_00633b0e` | computes the two block sizes |
+| `FUN_0063f8df` | material and technique table parser |
+| `FUN_00633d13` | builds the per-piece table |
+| `FUN_006336b7` | reads one piece record |
+| `FUN_0063f6b7` | reads one 36-byte vertex stream descriptor |
 
-Header handling, from the pseudocode:
+## Stream order, from the loader assembly
 
-- It checks `magic == 0x4853454d` ("MESH") and `version == 2`.
-- `FUN_00633c0e` reads seven u32 fields into the loader object at +4, +8,
-  +0xc, +0x10, +0x14, +0x18 and +0x1c, with one variable-length read in
-  between (before +0x1c).
-- `FUN_00633b0e` computes two allocation sizes from those fields, one for
-  the vertex side (`+8 * 0x28`, plus a term from +0xc and +0x10, plus an
-  aligned term from +0x1c) and one for the index side (from +8, +0x10,
-  +0x14, +0x18). `0x28` is 40, so the per-submesh descriptor is 40 bytes.
-- The stream then holds the two blocks, and the piece loop follows. The
-  loop count comes from +4.
+1. `magic` (`MESH`, 0x4853454d as a dword) and `version` (must be 2).
+2. Seven u32 header fields, with one variable-length read after the sixth.
+3. The material table (`FUN_0063f8df`).
+4. The piece table setup (`FUN_00633d13`), sized by header field 0x08.
+5. One piece record per entry in that table.
 
-## Piece record grammar (from the assembly)
+## Header fields
 
-Each piece record reads, in this exact order:
+| File offset | Meaning |
+|---|---|
+| 0x08 | piece count (1 for Ace Chemical) |
+| 0x0c | descriptor count (2880), each 40 bytes in the table |
+| 0x10 | vertex stream count (6) |
+| 0x14 | 38 |
+| 0x18 | total vertex and index bytes |
+| 0x1c | 0 |
+| 0x2c | 2880, repeated for the alignment term |
 
-| Step | Read | Stored at |
-|---|---|---|
-| 1 | u32 | local |
-| 2 | u32 A, then A bytes | loader +0x1c |
-| 3 | u32 B, then B bytes | loader +0x18 |
-| 4 | u32 N | local |
-| 5 | N times: u32 K, then K * 4 bytes | table |
-| 6 | u32 C | loader +8 |
-| 7 | 6 times: 36 bytes each | table, at 24-byte stride |
+The vertex-side allocation is `0x0c * 40 + f(0x10, 0x14) + align(0x2c)`,
+and the index side is `f(0x0c, 0x14, 0x18, 0x1c)`.
 
-Step 7 runs `[loader +0xc]` times, which is 6 for Ace Chemical, and each
-call reads 36 bytes (`FUN_0063f6b7`) while the destination advances by 24
-bytes.
+## Material table (FUN_0063f8df)
+
+A count, then per entry:
+
+| Field | Size |
+|---|---|
+| technique name, NUL terminated | 24 |
+| three boolean flags | 3 x u32 |
+| pass count | u32 |
+| per pass: 16-byte header, then a size-prefixed blob (texture references) | variable |
+
+## Piece record (FUN_006336b7)
+
+| Step | Read |
+|---|---|
+| 1 | u32 |
+| 2 | u32 A, then A bytes |
+| 3 | u32 B, then B bytes |
+| 4 | u32 N, then N x (u32 K, then K x u32) |
+| 5 | u32 C |
+| 6 | 6 x 36-byte stream descriptors, written at 24-byte stride |
 
 ## What is still open
 
-The counts in the stream do not yet reconcile with the file layout. The
-MESH tail (the 103,864 bytes after the index block) and the 3,959,592
-byte block after the vertices both fail the grammar at every tested
-offset. So either the stream is interleaved differently from the assumed
-layout, or the reader decodes bytes we have not accounted for.
-
-Next steps, in order:
-
-1. Recover the exact read order of `FUN_00633d2f` from its assembly,
-   including every call to the stream reader.
-2. Identify the stream reader object (a vtable, so the reads can be
-   counted) and whether it consumes padding between blocks.
-3. Reconcile counts: the header values, the 40-byte descriptor stride,
-   and the actual block sizes.
+The block boundaries in the file do not yet reconcile: the tail (103,864
+bytes) and the block after the vertices (3,959,592 bytes) both fail the
+record grammar at every tested offset. The remaining work is to follow
+the stream wrapper (the vtable object) read by read, so every byte of
+the file is accounted for. Once the piece record offsets are known, the
+descriptor at loader +0xc binds index ranges to vertex ranges and the map
+can render as real triangles.
