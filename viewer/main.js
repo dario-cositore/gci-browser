@@ -197,6 +197,77 @@ try {
   }
 } catch { /* gallery is optional */ }
 
+// ---- first person walk ----------------------------------------------
+// F or a click on the canvas enters walk mode, WASD moves, Space/C go up
+// and down, Shift runs, arrow keys turn when the mouse is not captured,
+// Escape or F goes back to the orbit camera. No collision, this is a fly
+// through the real geometry.
+const walk = { on: false, keys: new Set(), yaw: 0, pitch: 0 };
+const walkSpeed = 2200;   // map units per second, the map is in centimetres
+const runSpeed = 9000;
+const turnSpeed = 1.6;
+
+function setWalk(on) {
+  walk.on = on;
+  controls.enabled = !on;
+  document.body.classList.toggle('walking', on);
+  if (on) {
+    const e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ');
+    walk.yaw = e.y;
+    walk.pitch = e.x;
+  } else if (document.pointerLockElement) {
+    document.exitPointerLock();
+  }
+}
+
+renderer.domElement.addEventListener('click', () => {
+  if (!walk.on) setWalk(true);
+  renderer.domElement.requestPointerLock?.();
+});
+document.addEventListener('mousemove', (e) => {
+  if (!walk.on || document.pointerLockElement !== renderer.domElement) return;
+  walk.yaw -= e.movementX * 0.002;
+  walk.pitch = Math.max(-Math.PI / 2,
+    Math.min(Math.PI / 2, walk.pitch - e.movementY * 0.002));
+});
+addEventListener('keydown', (e) => {
+  walk.keys.add(e.code);
+  if (e.code === 'KeyF') setWalk(!walk.on);
+  if (e.code === 'Escape') setWalk(false);
+});
+addEventListener('keyup', (e) => walk.keys.delete(e.code));
+
+const clock = new THREE.Clock();
+function walkStep() {
+  const dt = Math.min(clock.getDelta(), 0.1);
+  if (!walk.on) return;
+  const k = walk.keys;
+  const turn = (k.has('ArrowLeft') ? 1 : 0) - (k.has('ArrowRight') ? 1 : 0);
+  const tilt = (k.has('ArrowUp') ? 1 : 0) - (k.has('ArrowDown') ? 1 : 0);
+  walk.yaw += turn * turnSpeed * dt;
+  walk.pitch = Math.max(-Math.PI / 2,
+    Math.min(Math.PI / 2, walk.pitch + tilt * turnSpeed * dt));
+  camera.rotation.set(walk.pitch, walk.yaw, 0, 'YXZ');
+
+  const speed = (k.has('ShiftLeft') || k.has('ShiftRight')) ? runSpeed : walkSpeed;
+  const fwd = (k.has('KeyW') ? 1 : 0) - (k.has('KeyS') ? 1 : 0);
+  const side = (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0);
+  const up = (k.has('Space') ? 1 : 0) - (k.has('KeyC') ? 1 : 0);
+  if (!fwd && !side && !up) return;
+  const dir = new THREE.Vector3();
+  camera.getWorldDirection(dir);
+  const right = new THREE.Vector3().crossVectors(dir, camera.up).normalize();
+  const move = dir.multiplyScalar(fwd).addScaledVector(right, side);
+  move.y += up;
+  if (move.lengthSq() > 0) move.normalize().multiplyScalar(speed * dt);
+  camera.position.add(move);
+}
+
+const hint = document.createElement('div');
+hint.id = 'walkhint';
+hint.textContent = 'F or click walks · WASD move · Space/C up and down · Shift run · arrows turn · Esc orbit';
+hud.appendChild(hint);
+
 // ---- loop ----------------------------------------------------------
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
@@ -205,7 +276,8 @@ addEventListener('resize', () => {
 });
 
 renderer.setAnimationLoop(() => {
-  controls.update();
+  walkStep();
+  if (!walk.on) controls.update();
   renderer.render(scene, camera);
 });
 
