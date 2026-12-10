@@ -104,8 +104,6 @@ python3 ltar.py extract "/path/to/Layer04.Arch01" acechemical.wld /tmp/out
 - [ ] Real weapon stats from the game data
 - [ ] One full game mode with bots
 - [ ] Multiplayer server
-- [ ] Gotham City Survivor, the public survivor mode, see
-      [docs/SURVIVOR.md](docs/SURVIVOR.md)
 
 ## Contributing
 
